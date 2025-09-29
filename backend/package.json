@@ -1,0 +1,32 @@
+{
+  "name": "sports-check-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hardhat + Express backend for SportsCheck DApp",
+  "scripts": {
+    "postinstall": "echo Postinstall complete",
+    "node": "hardhat node",
+    "compile": "hardhat compile",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy.js --network sepolia",
+    "deploy:custom": "hardhat run scripts/deploy.js --network custom",
+    "export-abi": "node scripts/export-abi.js",
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@fhevm/solidity": "^0.8.0",
+    "@zama-fhe/oracle-solidity": "^0.1.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "encrypted-types": "^0.0.4",
+    "ethers": "^6.13.2",
+    "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "@fhevm/hardhat-plugin": "0.1.0",
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.0.2",
+    "hardhat": "^2.26.3"
+  }
+}

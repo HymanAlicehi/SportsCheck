@@ -1,0 +1,80 @@
+# GitHub Pages 部署：自动推导 BASE_PATH（用户/组织页使用 ''，项目页使用 '/<repo>'）
+name: Deploy Frontend to GitHub Pages
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # GitHub 自动注入的仓库全名：<owner>/<repo>
+      REPO_FULL: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Derive BASE_PATH for GitHub Pages
+        id: derive
+        shell: bash
+        run: |
+          REPO_NAME="${REPO_FULL##*/}"
+          LOWER_OWNER="$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          EXPECTED_ROOT_REPO="${LOWER_OWNER}.github.io"
+          if [ "${REPO_NAME,,}" = "$EXPECTED_ROOT_REPO" ]; then
+            echo "root user/organization page detected"
+            echo "BASE_PATH=" >> $GITHUB_OUTPUT
+          else
+            echo "project page detected"
+            echo "BASE_PATH=/$REPO_NAME" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build
+        env:
+          BASE_PATH: ${{ steps.derive.outputs.BASE_PATH }}
+        run: |
+          echo "Using BASE_PATH='$BASE_PATH'"
+          npm run build --if-present
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+
